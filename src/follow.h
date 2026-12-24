@@ -26,15 +26,16 @@ public:
 
 private:
     int64_t last_ = -1, since_ = 0;              // the look before, and the first one with the pointer as it is
-    int64_t looked_ = 0;                         // when it last looked at more than the pointer
-    int64_t found_ = 0;                          // when the map was read
+    int64_t looked_ = 0, read_ = 0;              // when it last looked at more than the pointer, and for the match details
+    int64_t begun_ = 0, closed_ = 0;             // when a match began, and when a menu was closed
     int64_t menus_ = 0;                          // how long there have been menus since the last stretch of play
     bool pointer_ = false, trusted_ = false;     // it showed; and it was hidden before, so that this means something
     bool ours_ = false, away_ = false;           // our settings had the keyboard, or any other window
     bool back_ = false;                          // somebody came from there when the pointer changed
     bool mouse_ = false;                         // there is a pointer now and then. With a controller there never is
     bool doubt_ = false;                         // the next match may have begun
-    int details_ = 0, reads_ = 0;                // how often it was read
+    bool details_ = false;                       // the match details may be there, and have not been read yet
+    int reads_ = 0, black_ = 0;                  // how often this opening shot was read, and how many looks in a row were black
     Match guess_;
 
     bool take(const Match& read);
