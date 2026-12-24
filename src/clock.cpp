@@ -158,7 +158,7 @@ Paints paints(const Style& style) {
 // `u`: units on one pixel.
 class Drawing {
 public:
-    Drawing(const Clock& clock, int floor, const Paints& paint, float pixels) : clock_(clock), floor_(floor), p_(paint), u_(kTall / pixels) {
+    Drawing(const Clock& clock, int floor, const Paints& paint, float pixels, bool named) : clock_(clock), floor_(floor), p_(paint), u_(kTall / pixels), named_(named) {
         float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
         for (const auto& f : clock.floors)
             for (Pt p : f.edge) {
@@ -168,7 +168,8 @@ public:
                 y1 = std::max(y1, p.y);
             }
         const bool floors = clock.floors.size() > 1;
-        room_ = {x0 - kMargin, y0 - kHead, x1 - x0 + 2 * kMargin, y1 - y0 + kHead + (floors ? kFoot : kMargin)};
+        const float head = named ? kHead : kMargin;
+        room_ = {x0 - kMargin, y0 - head, x1 - x0 + 2 * kMargin, y1 - y0 + head + (floors ? kFoot : kMargin)};
         // numbers and names may stand on the edge or a little outside
         auto reach = [&](float x, float half) {
             const float left = std::min(room_.x, x - half), right = std::max(room_.right(), x + half);
@@ -227,6 +228,7 @@ private:
     int floor_;
     const Paints& p_;
     float u_;
+    bool named_;
     Box room_;
     Pt from_;
 
@@ -354,14 +356,16 @@ private:
 
     void head(Canvas& c) {
         const float left = room_.x + kMargin, room = room_.w - 2 * kMargin;
-        const float y = room_.y + kHead / 2 + 8;
-        const std::wstring name = clock_.title();
-        float size = 134;
-        // it may begin a little further out before it has to be smaller
-        const float wide = text::width(name, Face::Strong, size), most = room + kMargin * 0.9f;
-        if (wide > most) size *= most / wide;
-        const float x = wide > room ? left - std::min(kMargin * 0.45f, (std::min(wide, most) - room) / 2) : left;
-        text::draw(c, name, Face::Strong, size, p_.title, at({x, y}));
+        if (named_) {
+            const float y = room_.y + kHead / 2 + 8;
+            const std::wstring name = clock_.title();
+            float size = 134;
+            // it may begin a little further out before it has to be smaller
+            const float wide = text::width(name, Face::Strong, size), most = room + kMargin * 0.9f;
+            if (wide > most) size *= most / wide;
+            const float x = wide > room ? left - std::min(kMargin * 0.45f, (std::min(wide, most) - room) / 2) : left;
+            text::draw(c, name, Face::Strong, size, p_.title, at({x, y}));
+        }
         if (clock_.floors.size() < 2) return;
         // which floor this is
         float fx = left;
@@ -384,6 +388,27 @@ bool pictureOf(const Clock& c, int floor, int height, Image& out) {
     const HGLOBAL loaded = found ? LoadResource(nullptr, found) : nullptr;
     return loaded && readPicture(LockResource(loaded), SizeofResource(nullptr, found), height, out);
 }
+
+// The name is part of these pictures, in the same place on all of them. Without it the card begins below that, with the same round
+// corners as before.
+void cutName(Image& card) {
+    constexpr float kName = 80.f / 854;   // names end at 77 of 854, and no map begins before 87
+    const int cut = static_cast<int>(std::ceil(card.h * kName));
+    Image rest;
+    if (cut >= card.h || !rest.make(card.w, card.h - cut)) return;
+    for (int y = 0; y < rest.h; ++y) {
+        const uint32_t *from = card.row(y + cut), *corner = card.row(y);
+        uint32_t* to = rest.row(y);
+        std::copy_n(from, card.w, to);
+        for (int x = 0; x < card.w && y < cut; ++x) {
+            const uint32_t a = corner[x] >> 24;
+            if (a == 255) continue;
+            to[x] = 0;
+            for (int s = 0; s < 32; s += 8) to[x] |= ((from[x] >> s & 255) * a + 127) / 255 << s;
+        }
+    }
+    card = std::move(rest);
+}
 }  // namespace
 
 const std::vector<Clock>& clocks() {
@@ -395,9 +420,10 @@ bool drawClock(const Clock& clock, int floor, const Style& style, float height, 
     if (floor < 0 || floor >= static_cast<int>(clock.floors.size())) return false;
     if (style.look == Look::Fog) {
         if (!pictureOf(clock, floor, static_cast<int>(std::lround(height)), out)) return false;
+        if (!style.name) cutName(out);
         if (style.colour) recolour(out, kColours[style.colour].hue, kColours[style.colour].strength);
         return true;
     }
     const Paints p = paints(style);
-    return Drawing(clock, floor, p, height).draw(out);
+    return Drawing(clock, floor, p, height, style.name).draw(out);
 }

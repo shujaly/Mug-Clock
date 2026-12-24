@@ -16,7 +16,7 @@ struct Panel {
 // nothing of a window, so that it can be drawn into a file and tried out there.
 class View {
 public:
-    static constexpr float kWide = 456, kTall = 411;
+    static constexpr float kWide = 456, kTall = 446;
     Panel panel;
     bool active = true;
 
@@ -51,7 +51,7 @@ public:
 
 private:
     enum Id : int {
-        None, Shut, Map, MapClear, Look0, Look1, Look2, Colour0, Colour7 = Colour0 + 7, Size, SizeField, Clear, ClearField, Place0, Place1, Place2, Place3, Key, KeyClear, Startup, Quit, List, Row0,
+        None, Shut, Map, MapClear, Look0, Look1, Look2, Colour0, Colour7 = Colour0 + 7, Size, SizeField, Clear, ClearField, Place0, Place1, Place2, Place3, Key, KeyClear, Named, Startup, Quit, List, Row0,
         Rows = 16, Count = Row0 + Rows
     };
 

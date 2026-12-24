@@ -27,6 +27,7 @@ Tick **Start With Windows** if you want it there every time.
 - The clock goes away in menus and comes back when you play on.
 - Missing or wrong? Open the match details (Tab) for a second.
 - F8 shows or hides it. You can change the key.
+- Don't want the map's name on it? Untick **Show Map Name** in the settings.
 - To open the settings, double-click the file again, or click its icon next to the Windows clock. While they are open, drag the clock to move it and scroll on it to resize it.
 
 ## If the clock doesn't show up

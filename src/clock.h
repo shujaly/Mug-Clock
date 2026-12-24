@@ -37,6 +37,7 @@ struct Style {
     Look look = Look::Original;
     int colour = 0;               // in `kColours`; 0 is the look's own
     float transparency = 0.5f;    // 0 to 1
+    bool name = true;             // the map's name is on it
     bool operator==(const Style&) const = default;
 };
 

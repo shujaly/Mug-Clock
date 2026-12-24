@@ -60,6 +60,7 @@ static int view(int argc, wchar_t** argv) {
             else if (what == L"taken") v.panel.taken = true;
             else if (what == L"dim") v.active = false;
             else if (what == L"startup") v.panel.startup = true;
+            else if (what == L"unnamed") v.panel.settings.style.name = false;
             else if (what == L"look") v.panel.settings.style.look = static_cast<Look>(static_cast<int>(p.x));
             else if (what == L"place") v.panel.settings.place = {p.x, p.y};
             else if (what == L"settle") for (int n = 0; n < 200 && v.tick(0.016f); ++n) {}
@@ -157,6 +158,7 @@ int wmain(int argc, wchar_t** argv) {
         Style s;
         s.look = static_cast<Look>(wcstol(p, &p, 10));
         if (*p == L':') s.colour = wcstol(p + 1, &p, 10);
+        if (*p == L':') s.name = wcstol(p + 1, &p, 10) != 0;
         s.transparency = see;
         styles.push_back(s);
         if (*p == L',') ++p; else break;

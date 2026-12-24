@@ -9,8 +9,9 @@ using text::Face;
 
 constexpr Rgba kBright = rgb(0xEDEEF0), kSoft = rgb(0xB8BCC3), kQuiet = rgb(0x8A8E95), kInk = rgb(0x111215), kYellow = rgb(0xF8D14F), kRaised = rgb(0x1D1E22);
 constexpr float kPad = 24, kControls = kPad + 148, kField = 260, kRow = 32, kPitch = 35, kFirst = 61, kLine = 28;
-constexpr float kFoot = kFirst + 7 * kPitch + kRow / 2 + 33;
+constexpr float kFoot = kFirst + 8 * kPitch + kRow / 2 + 33;
 constexpr float kNumber = 72, kGap = 12;
+constexpr wchar_t kNamed[] = L"Show Map Name", kStartup[] = L"Start With Windows";
 
 float rowTop(int n) { return kFirst + n * kPitch; }
 Box control(int n) { return {kControls, rowTop(n), kField, kRow}; }
@@ -92,7 +93,8 @@ Box View::box(int id) const {
     case ClearField: return {kControls + kField - kNumber, rowTop(4), kNumber, kRow};
     case Key: return control(6);
     case KeyClear: return {kControls + kField - 32, rowTop(6), 32, kRow};
-    case Startup: return {kControls, rowTop(7) + 4, 24 + text::width(L"Start With Windows", Face::Text, 13), 24};
+    case Named: return {kControls, rowTop(7) + 4, 24 + text::width(kNamed, Face::Text, 13), 24};
+    case Startup: return {kControls, rowTop(8) + 4, 24 + text::width(kStartup, Face::Text, 13), 24};
     case Quit: return {kPad, kFoot, 72, kRow};
     case List: return list();
     }
@@ -261,18 +263,22 @@ void View::draw(Image& to, float scale) {
     if (s.key && !listening_) pen.cross({key.right() - 16, key.cy()}, 4, 1.3f, mix(kSoft, kBright, light(KeyClear)));
     pen.focus(focused(Key) && !listening_, key, 6);
 
-    // at the start
-    const Box start = box(Startup);
-    const Box tick{start.x, c.snap(start.cy() - 8), 16, 16};
-    if (panel.startup) {
-        pen.fill(tick, 4, kBright);
-        pen.tick({tick.cx() + 0.1f, tick.cy() + 0.1f}, 1.8f, kInk);
-    } else {
-        pen.fill(tick.in(1.2f), 2.8f, veil(light(Startup), down(Startup), 0, 8, 14));
-        pen.ring(tick, 4, 1.2f, white(45));
-    }
-    text::draw(c, L"Start With Windows", Face::Text, 13, kBright, {start.x + 24, start.cy()});
-    pen.focus(focused(Startup), tick, 4);
+    // what is either on or off
+    auto choice = [&](Id id, const wchar_t* name, bool on) {
+        const Box b = box(id);
+        const Box tick{b.x, c.snap(b.cy() - 8), 16, 16};
+        if (on) {
+            pen.fill(tick, 4, kBright);
+            pen.tick({tick.cx() + 0.1f, tick.cy() + 0.1f}, 1.8f, kInk);
+        } else {
+            pen.fill(tick.in(1.2f), 2.8f, veil(light(id), down(id), 0, 8, 14));
+            pen.ring(tick, 4, 1.2f, white(45));
+        }
+        text::draw(c, name, Face::Text, 13, kBright, {b.x + 24, b.cy()});
+        pen.focus(focused(id), tick, 4);
+    };
+    choice(Named, kNamed, s.style.name);
+    choice(Startup, kStartup, panel.startup);
 
     // the foot
     const Box quitBox = box(Quit);
@@ -436,6 +442,7 @@ void View::choose(int id) {
     if (id >= Colour0 && id <= Colour7) s.style.colour = id - Colour0;
     if (id >= Place0 && id <= Place3) s.place = {static_cast<float>((id - Place0) % 2), static_cast<float>((id - Place0) / 2)};
     if (id == KeyClear) s.key = s.mods = 0;
+    if (id == Named) s.style.name = !s.style.name;
     if (!(s == before) && changed) changed();
     switch (id) {
     case Map: return opened(true);
@@ -537,7 +544,7 @@ void View::reset() {
 
 // To the next thing that can be used, or back.
 void View::step(int by) {
-    static constexpr Id kStops[] = {Map, Look0, Colour0, Size, SizeField, Clear, ClearField, Place0, Key, Startup, Quit, Shut};
+    static constexpr Id kStops[] = {Map, Look0, Colour0, Size, SizeField, Clear, ClearField, Place0, Key, Named, Startup, Quit, Shut};
     constexpr int kAll = static_cast<int>(std::size(kStops));
     int now = -1;
     for (int i = 0; i < kAll; ++i)
@@ -636,7 +643,7 @@ bool View::key(UINT k, UINT mods) {
     case VK_RETURN:
     case VK_SPACE:
         if (focus_ == SizeField || focus_ == ClearField) { enter(focus_); return true; }
-        if (focus_ == Map || focus_ == Key || focus_ == Startup || focus_ == Quit || focus_ == Shut) { choose(focus_); return true; }
+        if (focus_ == Map || focus_ == Key || focus_ == Named || focus_ == Startup || focus_ == Quit || focus_ == Shut) { choose(focus_); return true; }
         return false;
     }
     return false;

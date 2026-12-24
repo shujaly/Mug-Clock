@@ -49,6 +49,7 @@ Settings Settings::load() {
         if (name == "look") s.style.look = static_cast<Look>(std::clamp(n, 0, 2));
         else if (name == "colour") s.style.colour = std::clamp(n, 0, static_cast<int>(std::size(kColours)) - 1);
         else if (name == "transparency") s.style.transparency = std::clamp(v, 0.f, 90.f) / 100;
+        else if (name == "name") s.style.name = n != 0;
         else if (name == "size") s.size = std::clamp(v, kSmallest, kLargest);
         else if (name == "x") s.place.x = std::clamp(v, -1.f, 2.f);
         else if (name == "y") s.place.y = std::clamp(v, -1.f, 2.f);
@@ -60,8 +61,8 @@ Settings Settings::load() {
 
 void Settings::save() const {
     char text[512];
-    const int n = std::snprintf(text, sizeof text, "look=%d\ncolour=%d\ntransparency=%.0f\nsize=%.0f\nx=%.4f\ny=%.4f\nkey=%u\nmods=%u\n", static_cast<int>(style.look), style.colour,
-                                style.transparency * 100, size, place.x, place.y, key, mods);
+    const int n = std::snprintf(text, sizeof text, "look=%d\ncolour=%d\ntransparency=%.0f\nname=%d\nsize=%.0f\nx=%.4f\ny=%.4f\nkey=%u\nmods=%u\n", static_cast<int>(style.look), style.colour,
+                                style.transparency * 100, style.name, size, place.x, place.y, key, mods);
     // written beside the old one first, so that there is always a whole one
     const std::wstring to = file(), fresh = to + L".new";
     FILE* f = nullptr;
